@@ -1,10 +1,11 @@
 /* Service worker: keeps the app working offline, plays downloaded books from
  * the phone, and streams from Google Drive with seeking (iPhones ask for audio
  * in byte ranges, and need the sign-in token added to each request). */
-const SHELL = "ab-shell-v3";
+const SHELL = "ab-shell-v4";
 const BOOK_CACHE = "ab-books-v1";
 const SHELL_FILES = ["./", "index.html", "app.js", "styles.css", "config.js", "manifest.json",
-                     "icon-180.png", "icon-192.png", "icon-512.png"];
+                     "icon-180.png", "icon-192.png", "icon-512.png",
+                     "icon-maskable-192.png", "icon-maskable-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
