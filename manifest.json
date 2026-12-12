@@ -1,6 +1,6 @@
 {
-  "name": "Audiobooks",
-  "short_name": "Audiobooks",
+  "name": "CleanBooks",
+  "short_name": "CleanBooks",
   "description": "Your cleaned audiobooks from Google Drive",
   "start_url": "./",
   "scope": "./",

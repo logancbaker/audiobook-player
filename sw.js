@@ -1,7 +1,7 @@
 /* Service worker: keeps the app working offline, plays downloaded books from
  * the phone, and streams from Google Drive with seeking (iPhones ask for audio
  * in byte ranges, and need the sign-in token added to each request). */
-const SHELL = "ab-shell-v2";
+const SHELL = "ab-shell-v3";
 const BOOK_CACHE = "ab-books-v1";
 const SHELL_FILES = ["./", "index.html", "app.js", "styles.css", "config.js", "manifest.json",
                      "icon-180.png", "icon-192.png", "icon-512.png"];

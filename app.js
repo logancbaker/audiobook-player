@@ -1,7 +1,7 @@
-/* Audiobooks: plays the books Audiobook Cleaner put in your Google Drive.
+/* CleanBooks phone app: plays the books CleanBooks (Mac) put in your Google Drive.
  *
  * - Sign-in: Google OAuth (token sent back to this page), scope drive.file,
- *   so only files the Audiobook Cleaner app created are visible.
+ *   so only files the CleanBooks apps created are visible.
  * - Library: one small "meta" JSON per book in Drive (title, chapters, file ids).
  * - Playback: streamed through the service worker (adds the sign-in token and
  *   handles seeking), or from a downloaded copy kept on the phone.
@@ -107,7 +107,7 @@ const coverUrls = {};
 
 function demoLibrary() {
   return [{
-    metaId: "demo", bookId: "demo", title: "Demo Book", author: "Audiobook Cleaner",
+    metaId: "demo", bookId: "demo", title: "Demo Book", author: "CleanBooks",
     duration: 1200, audioFileId: "demo", audioSize: 7200655, audioMime: "audio/mpeg", coverFileId: "demo",
     chapters: Array.from({ length: 10 }, (_, i) => ({ title: `Chapter ${i + 1}`, start: i * 120 })),
   }];
