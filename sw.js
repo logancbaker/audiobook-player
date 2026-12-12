@@ -1,7 +1,7 @@
 /* Service worker: keeps the app working offline, plays downloaded books from
  * the phone, and streams from Google Drive with seeking (iPhones ask for audio
  * in byte ranges, and need the sign-in token added to each request). */
-const SHELL = "ab-shell-v1";
+const SHELL = "ab-shell-v2";
 const BOOK_CACHE = "ab-books-v1";
 const SHELL_FILES = ["./", "index.html", "app.js", "styles.css", "config.js", "manifest.json",
                      "icon-180.png", "icon-192.png", "icon-512.png"];
@@ -9,7 +9,9 @@ const SHELL_FILES = ["./", "index.html", "app.js", "styles.css", "config.js", "m
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
 });
-self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", e => e.waitUntil(
+  caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("ab-shell-") && k !== SHELL).map(k => caches.delete(k))))
+    .then(() => self.clients.claim())));
 
 function parseRange(header, size) {
   const m = /bytes=(\d*)-(\d*)/.exec(header || "");
@@ -20,9 +22,10 @@ function parseRange(header, size) {
 }
 
 // A downloaded book, answering byte-range requests from the saved copy.
-async function offline(request) {
+async function offline(request, id) {
   const url = new URL(request.url);
-  const cached = await (await caches.open(BOOK_CACHE)).match(url.pathname.replace(/^.*\/offline\//, "./offline/"));
+  const key = id ? `./offline/${id}` : url.pathname.replace(/^.*\/offline\//, "./offline/");
+  const cached = await (await caches.open(BOOK_CACHE)).match(key);
   if (!cached) return new Response("Not downloaded", { status: 404 });
   const blob = await cached.blob();
   const type = cached.headers.get("Content-Type") || "audio/mp4";
@@ -44,6 +47,8 @@ async function stream(request) {
   const size = +url.searchParams.get("size") || 0;
   const type = url.searchParams.get("type") || "audio/mp4";
   const token = url.searchParams.get("t");
+  // Downloaded since it started streaming? Play the saved copy (no sign-in needed).
+  if (await (await caches.open(BOOK_CACHE)).match(`./offline/${id}`)) return offline(request, id);
   const range = size ? parseRange(request.headers.get("Range") || "bytes=0-", size) : null;
   const headers = { Authorization: "Bearer " + token };
   if (range) headers.Range = `bytes=${range[0]}-${range[1]}`;

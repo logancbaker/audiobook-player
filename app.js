@@ -57,7 +57,7 @@ const auth = {
   signIn(silent = false) {
     const state = Math.random().toString(36).slice(2);
     store("ab.state", state);
-    store("ab.return", { book: player.book?.bookId || null });
+    store("ab.return", { book: player.book?.bookId || null, full: !$("player").classList.contains("hidden") });
     const p = new URLSearchParams({
       client_id: CFG.clientId, redirect_uri: this.redirectUri(), response_type: "token",
       scope: SCOPE, include_granted_scopes: "true", state,
@@ -76,6 +76,7 @@ const auth = {
     if (p.get("access_token")) {
       store("ab.token", { value: p.get("access_token"), exp: Date.now() + (+p.get("expires_in") || 3600) * 1000 });
       localStorage.removeItem("ab.needsInteractive");
+      localStorage.removeItem("ab.silentTried");
     } else {
       store("ab.needsInteractive", true);   // silent sign-in wasn't possible
     }
@@ -433,7 +434,14 @@ audio.addEventListener("error", () => {
   if (!downloaded.has(player.book.audioFileId) && !DEMO && !auth.token()) needSignIn();
   else $("dl-status").textContent = "Playback problem. Check your connection, or download the book.";
 });
-document.addEventListener("visibilitychange", () => { if (document.hidden) player.save(true); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) player.save(true);
+  else renewIfNeeded();          // coming back to the app: renew a low pass while paused
+});
+audio.addEventListener("pause", () => {
+  // A pass that ran out mid-book gets renewed once you pause.
+  if (!DEMO && tokenSecondsLeft() < 60) setTimeout(() => renewIfNeeded(), 1500);
+});
 setInterval(() => { if (player.sleepAt && player.sleepAt !== "chapter") player.setSleep(player.sleepAt); }, 30_000);
 
 // ---------------------------------------------------------------- controls
@@ -502,10 +510,39 @@ $("account-btn").onclick = () => sheet(load("ab.email", null) || "Account", [
 ]);
 $("signin-btn").onclick = () => auth.signIn(false);
 
+// ---------------------------------------------------------------- staying signed in
+// A web page only gets a 1-hour pass from Google. Your phone's browser stays
+// signed in to Google, though, so when the pass runs low the app quietly
+// bounces through Google and back (about a second, nothing to tap). It never
+// does this while a book is playing, and tries at most once every 2 minutes.
+
+function tokenSecondsLeft() {
+  const t = load("ab.token", null);
+  return t ? (t.exp - Date.now()) / 1000 : 0;
+}
+
+function canRenewQuietly() {
+  return !DEMO && !!load("ab.email", null) && !load("ab.needsInteractive", false)
+    && audio.paused && Date.now() - load("ab.silentTried", 0) > 120_000;
+}
+
+/** Renew the pass if it has less than `minLeft` seconds; returns true if leaving the page to do it. */
+function renewIfNeeded(minLeft = 20 * 60) {
+  if (tokenSecondsLeft() >= minLeft || !canRenewQuietly()) return false;
+  player.save(true);
+  store("ab.silentTried", Date.now());
+  auth.signIn(true);
+  return true;
+}
+
 function needSignIn() {
   if (DEMO) return;
-  notice(`Your sign-in expired. <button id="resign">Sign in again</button> to stream or update the library. Downloaded books still play.`);
-  $("resign").onclick = () => auth.signIn(load("ab.needsInteractive", false) ? false : true);
+  if (renewIfNeeded(Infinity)) return;
+  const tapNeeded = load("ab.needsInteractive", false);
+  notice(tapNeeded
+    ? `Google needs you to sign in again. <button id="resign">Sign in</button> to stream or update the library. Downloaded books still play.`
+    : `Reconnecting to Google when playback pauses… <button id="resign">Reconnect now</button>`);
+  $("resign").onclick = () => auth.signIn(!tapNeeded);
 }
 function handleError(e) {
   if (e instanceof NeedAuth) needSignIn();
@@ -519,6 +556,7 @@ async function start() {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
   auth.handleRedirect();
+  if (renewIfNeeded()) return;   // quick trip to Google and back
   if (DEMO) {
     notice("Demo mode: a sample book, no Google account needed.");
   } else if (!auth.token() && !library.length) {
@@ -545,9 +583,10 @@ async function start() {
 // Reopen the book you were listening to (paused), shown in the mini player.
 function resumeCurrent() {
   if (player.book) return;
-  const cur = load("ab.return", {})?.book || load("ab.current", null);
+  const ret = load("ab.return", {}) || {};
+  const cur = ret.book || load("ab.current", null);
   localStorage.removeItem("ab.return");
   const b = library.find(x => x.bookId === cur);
-  if (b) player.open(b, false);
+  if (b) player.open(b, !!ret.full);
 }
 start();
