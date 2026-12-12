@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Audiobooks">
+<meta name="theme-color" content="#0f1216">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<title>Audiobooks</title>
+</head>
+<body>
+  <!-- Sign in -->
+  <section id="signin" class="screen hidden">
+    <div class="signin-box">
+      <img src="icon-180.png" alt="" class="signin-icon">
+      <h1>Audiobooks</h1>
+      <p>Your cleaned audiobooks, from your Google Drive.</p>
+      <button id="signin-btn" class="primary big">Sign in with Google</button>
+      <p class="fine">Only sees the books Audiobook Cleaner put in your Drive.</p>
+    </div>
+  </section>
+
+  <!-- Library -->
+  <section id="library" class="screen hidden">
+    <header class="topbar">
+      <h1>Library</h1>
+      <div class="top-actions">
+        <button id="refresh-btn" class="icon-btn" aria-label="Refresh">↻</button>
+        <button id="account-btn" class="icon-btn" aria-label="Account">⋯</button>
+      </div>
+    </header>
+    <div id="notice" class="notice hidden"></div>
+    <div id="books" class="books"></div>
+    <div id="empty" class="empty hidden">
+      <p><b>No books yet.</b></p>
+      <p>Clean a book in Audiobook Cleaner on your Mac. It appears here when it's done uploading.</p>
+    </div>
+  </section>
+
+  <!-- Mini player -->
+  <div id="mini" class="mini hidden">
+    <img id="mini-cover" alt="">
+    <div class="mini-text"><div id="mini-title"></div><div id="mini-sub"></div></div>
+    <button id="mini-play" class="icon-btn big-icon" aria-label="Play">▶</button>
+    <div class="mini-progress"><div id="mini-bar"></div></div>
+  </div>
+
+  <!-- Player -->
+  <section id="player" class="player hidden">
+    <header class="player-top">
+      <button id="close-player" class="icon-btn" aria-label="Close">⌄</button>
+      <div class="player-top-title" id="p-book"></div>
+      <button id="chapters-btn" class="icon-btn" aria-label="Chapters">☰</button>
+    </header>
+    <img id="p-cover" class="p-cover" alt="">
+    <div class="p-chapter" id="p-chapter"></div>
+    <div class="p-author" id="p-author"></div>
+    <div class="scrub">
+      <input id="seek" type="range" min="0" max="1000" value="0" step="1">
+      <div class="times"><span id="t-pos">0:00</span><span id="t-left">-0:00</span></div>
+      <div class="book-left" id="book-left"></div>
+    </div>
+    <div class="transport">
+      <button id="prev-ch" class="icon-btn" aria-label="Previous chapter">⏮</button>
+      <button id="back" class="skip" aria-label="Back 15 seconds">↺<small>15</small></button>
+      <button id="play" class="play" aria-label="Play">▶</button>
+      <button id="fwd" class="skip" aria-label="Forward 30 seconds">↻<small>30</small></button>
+      <button id="next-ch" class="icon-btn" aria-label="Next chapter">⏭</button>
+    </div>
+    <div class="extras">
+      <button id="speed-btn" class="pill">1×</button>
+      <button id="sleep-btn" class="pill">Sleep</button>
+      <button id="dl-btn" class="pill">Download</button>
+    </div>
+    <div id="dl-status" class="dl-status"></div>
+  </section>
+
+  <!-- Sheets -->
+  <div id="sheet-bg" class="sheet-bg hidden"></div>
+  <div id="sheet" class="sheet hidden">
+    <div class="sheet-handle"></div>
+    <h2 id="sheet-title"></h2>
+    <div id="sheet-body"></div>
+  </div>
+
+  <audio id="audio" preload="auto" playsinline></audio>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
