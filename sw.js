@@ -1,11 +1,10 @@
 /* Service worker: keeps the app working offline, plays downloaded books from
  * the phone, and streams from Google Drive with seeking (iPhones ask for audio
  * in byte ranges, and need the sign-in token added to each request). */
-const SHELL = "ab-shell-v4";
+const SHELL = "ab-shell-v5";
 const BOOK_CACHE = "ab-books-v1";
-const SHELL_FILES = ["./", "index.html", "app.js", "styles.css", "config.js", "manifest.json",
-                     "icon-180.png", "icon-192.png", "icon-512.png",
-                     "icon-maskable-192.png", "icon-maskable-512.png"];
+const SHELL_FILES = ["./", "index.html", "app.js", "styles.css", "config.js", "manifest-v2.json",
+                     "icon-v2-180.png", "icon-512.png", "icon-v2-maskable-192.png", "icon-v2-maskable-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
@@ -72,7 +71,7 @@ self.addEventListener("fetch", e => {
   // App files: use the network when online (so updates arrive), the saved copy when not.
   if (e.request.method === "GET") {
     e.respondWith(
-      fetch(e.request).then(r => {
+      fetch(e.request, { cache: "no-cache" }).then(r => {
         if (r.ok) caches.open(SHELL).then(c => c.put(e.request, r.clone()));
         return r;
       }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match("index.html")))
